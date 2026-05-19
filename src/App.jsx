@@ -1256,12 +1256,11 @@ function StepPDF({ data, setData, setStep }) {
       {/* Donation section */}
       <Card style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-          <span style={{ fontSize: 16 }}>☕</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: "#0a0a0a" }}>Dukung pembuat tool ini</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: "#0a0a0a" }}>Traktirin Christine </span>
           <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 99, background: "#f5f5f5", color: "#737373", fontWeight: 600 }}>OPSIONAL</span>
         </div>
         <p style={{ fontSize: 12, color: "#737373", marginBottom: 16, lineHeight: 1.6 }}>
-          Tool ini gratis selamanya. Kalau ngerasa terbantu, kamu bisa traktir aku Milk Tea satu hehe 🙏
+          Hey aku Christine! Yang bikin tool ini. Thank you banget udah pake!! Tool ini GRATIS selamanya. Tapi kalo mau support boleh traktir aku Milk Tea satu hehe 🙏
         </p>
         <a
           href="https://trakteer.id/christine.kxc/tip?open=true"
