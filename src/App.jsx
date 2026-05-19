@@ -1263,7 +1263,7 @@ function StepPDF({ data, setData, setStep }) {
         {/* Photo + text row */}
         <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 16 }}>
           <img
-            src="/christine.heic"
+            src="/christine.png"
             alt="Christine"
             style={{ width: "30%", aspectRatio: "1/1", borderRadius: 16, objectFit: "cover", flexShrink: 0, border: "2px solid #e5e5e5" }}
           />
