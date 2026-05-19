@@ -1285,23 +1285,8 @@ function StepPDF({ data, setData, setStep }) {
         >
           🧋 Traktirin Milk Tea
         </a>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-          <div style={{
-            background: "#ffffff",
-            padding: 12,
-            borderRadius: 12,
-            border: "1px solid #e5e5e5",
-            display: "inline-block",
-          }}>
-            <img
-              src={TRAKTEER_LOGO}
-              alt="Trakteer QR"
-              style={{ width: 160, height: 160, display: "block", borderRadius: 8 }}
-            />
-          </div>
-        </div>
         <p style={{ fontSize: 11, color: "#a3a3a3", textAlign: "center", lineHeight: 1.6 }}>
-          Scan code di atas pakai kamera!/e-wallet apapun.<br/>
+          Atau Scan code di atas pakai kamera!/e-wallet apapun.<br/>
         </p>
       </Card>
 
@@ -1329,7 +1314,7 @@ function StepPDF({ data, setData, setStep }) {
         }}
       >
         <span style={{ fontSize: 16 }}>⬇️</span>
-        <span>Generate & Download PDF</span>
+        <span>Generate & Download PDF (FREE) </span>
       </button>
 
       {showError && (
