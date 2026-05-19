@@ -1253,15 +1253,69 @@ function StepPDF({ data, setData, setStep }) {
         )}
       </Card>
 
-      {/* Donation section */}
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: "#0a0a0a" }}>Traktirin Christine </span>
+      {/* Donation section - hidden for testing */}
+      {false && <Card style={{ marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: "#0a0a0a" }}>Traktirin Christine</span>
           <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 99, background: "#f5f5f5", color: "#737373", fontWeight: 600 }}>OPSIONAL</span>
         </div>
-        <p style={{ fontSize: 12, color: "#737373", marginBottom: 16, lineHeight: 1.6 }}>
-          Hey aku Christine! Yang bikin tool ini. Thank you banget udah pake!! Tool ini GRATIS selamanya. Tapi kalo mau support boleh traktir aku Milk Tea satu hehe 🙏
-        </p>
+
+        {/* Photo + text row */}
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 16 }}>
+          <img
+            src="/christine.heic"
+            alt="Christine"
+            style={{ width: "30%", aspectRatio: "1/1", borderRadius: 16, objectFit: "cover", flexShrink: 0, border: "2px solid #e5e5e5" }}
+          />
+          <p style={{ fontSize: 12, color: "#737373", lineHeight: 1.6, margin: 0 }}>
+            <span style={{ fontSize: 14, fontWeight: 800, color: "#0a0a0a" }}>Hey aku Christine!</span><br/>
+            Yang bikin tool ini. Thank you banget udah pake!! Tool ini GRATIS selamanya. Tapi kalo mau support boleh traktir aku Milk Tea satu hehe 🙏
+          </p>
+        </div>
+
+        {/* Contact buttons */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+          <a
+            href="mailto:chenchristine.kx@gmail.com"
+            style={{
+              flex: 1,
+              padding: "10px 12px",
+              borderRadius: 10,
+              border: "1px solid #e5e5e5",
+              background: "#fafafa",
+              color: "#525252",
+              fontWeight: 700,
+              fontSize: 12,
+              textAlign: "center",
+              textDecoration: "none",
+              boxSizing: "border-box",
+            }}
+          >
+            ✉️ Email Me
+          </a>
+          <a
+            href="https://yourlinks.page"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              flex: 1,
+              padding: "10px 12px",
+              borderRadius: 10,
+              border: "1px solid #e5e5e5",
+              background: "#fafafa",
+              color: "#525252",
+              fontWeight: 700,
+              fontSize: 12,
+              textAlign: "center",
+              textDecoration: "none",
+              boxSizing: "border-box",
+            }}
+          >
+            🔗 My Links
+          </a>
+        </div>
+
+        {/* Trakteer button */}
         <a
           href="https://trakteer.id/christine.kxc/tip?open=true"
           target="_blank"
@@ -1269,8 +1323,8 @@ function StepPDF({ data, setData, setStep }) {
           style={{
             display: "block",
             width: "100%",
-            padding: "16px 18px",
-            marginBottom: 16,
+            padding: "14px 18px",
+            marginBottom: 10,
             borderRadius: 12,
             background: "linear-gradient(135deg, #f97316, #ec4899)",
             color: "#ffffff",
@@ -1285,10 +1339,31 @@ function StepPDF({ data, setData, setStep }) {
         >
           🧋 Traktirin Milk Tea
         </a>
-        <p style={{ fontSize: 11, color: "#a3a3a3", textAlign: "center", lineHeight: 1.6 }}>
-          Atau Scan code di atas pakai kamera!/e-wallet apapun.<br/>
-        </p>
-      </Card>
+
+        {/* PayPal button */}
+        <a
+          href="https://paypal.me/christnech"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "block",
+            width: "100%",
+            padding: "14px 18px",
+            borderRadius: 12,
+            background: "linear-gradient(135deg, #0070ba, #003087)",
+            color: "#ffffff",
+            fontWeight: 800,
+            fontSize: 15,
+            textAlign: "center",
+            textDecoration: "none",
+            letterSpacing: "0.02em",
+            boxShadow: "0 4px 16px rgba(0,112,186,0.35)",
+            boxSizing: "border-box",
+          }}
+        >
+          💙 Donate via PayPal
+        </a>
+      </Card>}
 
       {/* Generate PDF button */}
       <button
