@@ -44,12 +44,21 @@ const ADDONS = [
   { id: "whitelist", label: "Whitelisting / Boosting", pct: 0.4 },
 ];
 
+const EXCLUSIVITY_OPTIONS = [
+  { id: "none",   label: "Tidak ada eksklusivitas", pct: 0   },
+  { id: "excl30", label: "Eksklusivitas 30 hari",   pct: 0.4 },
+  { id: "excl90", label: "Eksklusivitas 90 hari",   pct: 0.6 },
+];
+
+const OTHER_ADDONS = ADDONS.filter(
+  (a) => a.id !== "excl30" && a.id !== "excl90"
+);
+
 const STEPS = [
   "Platform",
   "Statistik",
   "Niche",
   "Konten",
-  "Add-ons",
   "Hasil",
   "PDF",
 ];
@@ -516,29 +525,52 @@ function StepNiche({ data, setData }) {
         Apa niche kontenmu?
       </h2>
       <p style={{ color: "#737373", fontSize: 14, marginBottom: 24 }}>
-        Niche menentukan nilai CPM & multiplier rate
+        Niche dengan angka lebih tinggi = brand biasanya siap bayar lebih
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        {NICHES.map((n) => (
-          <div
-            key={n.id}
-            onClick={() => setData({ ...data, niche: n.id })}
-            style={{
-              padding: "14px 12px",
-              borderRadius: 12,
-              border: `2px solid ${data.niche === n.id ? "#7dd3fc" : "#e5e5e5"}`,
-              background: data.niche === n.id ? "rgba(125,211,252,0.07)" : "#fafafa",
-              cursor: "pointer",
-              textAlign: "center",
-              transition: "all 0.2s",
-            }}
-          >
-            <div style={{ fontSize: 24, marginBottom: 6 }}>{n.icon}</div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: data.niche === n.id ? "#0284c7" : "#0a0a0a", lineHeight: 1.3 }}>{n.label}</div>
-            <div style={{ fontSize: 10, color: "#a3a3a3", marginTop: 4 }}>×{n.mult}</div>
-          </div>
-        ))}
+        {NICHES.map((n) => {
+          const pct = Math.round((n.mult - 1) * 100);
+          const multLabel = pct > 0 ? `+${pct}% rate` : "Standar";
+          const multColor = n.mult >= 1.5 ? "#f59e0b"
+            : n.mult >= 1.3 ? "#22c55e"
+            : n.mult >= 1.1 ? "#60a5fa"
+            : "#a3a3a3";
+          return (
+            <div
+              key={n.id}
+              onClick={() => setData({ ...data, niche: n.id })}
+              style={{
+                padding: "14px 12px",
+                borderRadius: 12,
+                border: `2px solid ${data.niche === n.id ? "#7dd3fc" : "#e5e5e5"}`,
+                background: data.niche === n.id ? "rgba(125,211,252,0.07)" : "#fafafa",
+                cursor: "pointer",
+                textAlign: "center",
+                transition: "all 0.2s",
+              }}
+            >
+              <div style={{ fontSize: 24, marginBottom: 6 }}>{n.icon}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: data.niche === n.id ? "#0284c7" : "#0a0a0a", lineHeight: 1.3 }}>{n.label}</div>
+              <div style={{ fontSize: 10, fontWeight: 600, color: multColor, marginTop: 4 }}>{multLabel}</div>
+            </div>
+          );
+        })}
       </div>
+
+      {/* Dynamic hint — appears once a niche is selected */}
+      {data.niche && (() => {
+        const sel = NICHES.find((n) => n.id === data.niche);
+        const pct = Math.round((sel.mult - 1) * 100);
+        return (
+          <div style={{ marginTop: 14, padding: "11px 14px", borderRadius: 10, background: "rgba(125,211,252,0.06)", border: "1px solid rgba(125,211,252,0.2)", fontSize: 12, color: "#262626", lineHeight: 1.6 }}>
+            {sel.icon} <strong>{sel.label}</strong> dipilih ·{" "}
+            {pct > 0
+              ? <>base rate kamu akan dikali <strong style={{ color: "#0284c7" }}>×{sel.mult}</strong> — {pct}% lebih tinggi dari niche Lifestyle biasa.</>
+              : <>ini adalah multiplier standar (×1) — titik tengah semua niche.</>
+            }
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -731,12 +763,13 @@ function BenchmarkBar({ label, min, max, yourRate }) {
   );
 }
 
-function StepResult({ data, setStep }) {
+function StepResult({ data, setData, setStep }) {
   const niche = NICHES.find((n) => n.id === data.niche) || NICHES[6];
   const selectedContent = (data.contentTypes || []);
-  const selectedAddons = (data.addons || []);
-  const addonMult = 1 + selectedAddons.reduce((acc, id) => {
-    const a = ADDONS.find((x) => x.id === id);
+  const selectedAddons = (data.addons || []).filter((id) => OTHER_ADDONS.find((a) => a.id === id));
+  const exclusivityOpt = EXCLUSIVITY_OPTIONS.find((e) => e.id === (data.exclusivity || "none")) || EXCLUSIVITY_OPTIONS[0];
+  const addonMult = 1 + exclusivityOpt.pct + selectedAddons.reduce((acc, id) => {
+    const a = OTHER_ADDONS.find((x) => x.id === id);
     return acc + (a ? a.pct : 0);
   }, 0);
 
@@ -769,10 +802,22 @@ function StepResult({ data, setStep }) {
   const followerTier = getFollowerTier(mainFollowers);
   const erTier = getERTier(mainER);
 
+  const baseRates = selectedContent.map((id) => {
+    const ct = CONTENT_TYPES.find((c) => c.id === id);
+    const base = primaryBase * ct.base;
+    return { ...ct, min: Math.round(base * 0.8), max: Math.round(base * 1.3) };
+  });
+
   const rates = selectedContent.map((id) => {
     const ct = CONTENT_TYPES.find((c) => c.id === id);
     const base = primaryBase * ct.base * addonMult;
     return { ...ct, min: Math.round(base * 0.8), max: Math.round(base * 1.3) };
+  });
+
+  const filteredOtherAddons = OTHER_ADDONS.filter((a) => {
+    if (a.id === "crossig") return data.platform === "tiktok";
+    if (a.id === "crosstk") return data.platform === "ig";
+    return true;
   });
 
   const [copied, setCopied] = useState(false);
@@ -823,14 +868,15 @@ function StepResult({ data, setStep }) {
       "───────────────────────────────────",
       ...rates.map((r) => `• ${r.label}\n   ${fmtRange(r.min, r.max)}`),
       "",
-      selectedAddons.length > 0 ? "───────────────────────────────────" : "",
-      selectedAddons.length > 0 ? "  ➕ ADD-ONS AKTIF" : "",
-      selectedAddons.length > 0 ? "───────────────────────────────────" : "",
+      addonMult > 1 ? "───────────────────────────────────" : "",
+      addonMult > 1 ? "  ➕ ADD-ONS AKTIF" : "",
+      addonMult > 1 ? "───────────────────────────────────" : "",
+      exclusivityOpt.pct > 0 ? `• ${exclusivityOpt.label} (+${(exclusivityOpt.pct * 100).toFixed(0)}%)` : "",
       ...selectedAddons.map((id) => {
-        const a = ADDONS.find((x) => x.id === id);
-        return `• ${a?.label} (+${(a.pct * 100).toFixed(0)}%)`;
+        const a = OTHER_ADDONS.find((x) => x.id === id);
+        return a ? `• ${a.label} (+${(a.pct * 100).toFixed(0)}%)` : "";
       }),
-      selectedAddons.length > 0 ? `Total Multiplier: ×${addonMult.toFixed(2)}` : "",
+      addonMult > 1 ? `Total Multiplier: ×${addonMult.toFixed(2)}` : "",
       "",
       "───────────────────────────────────",
       "  💎 KENAPA WORTH IT BUAT BRAND",
@@ -879,7 +925,7 @@ function StepResult({ data, setStep }) {
 
       {/* Download PDF CTA */}
       <button
-        onClick={() => setStep(6)}
+        onClick={() => setStep(5)}
         style={{
           width: "100%",
           padding: "14px 18px",
@@ -917,15 +963,15 @@ function StepResult({ data, setStep }) {
         </div>
       </div>
 
-      {/* Rate table */}
+      {/* Rate table — base rates without add-ons */}
       <Card style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: "#a3a3a3", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 14 }}>
-          Harga Per Konten
+          Harga Dasar per Konten
         </div>
-        {rates.length === 0 && (
+        {baseRates.length === 0 && (
           <p style={{ color: "#a3a3a3", fontSize: 13 }}>Tidak ada jenis konten yang dipilih.</p>
         )}
-        {rates.map((r, i) => (
+        {baseRates.map((r, i) => (
           <div
             key={r.id}
             style={{
@@ -933,7 +979,7 @@ function StepResult({ data, setStep }) {
               justifyContent: "space-between",
               alignItems: "center",
               padding: "12px 0",
-              borderBottom: i < rates.length - 1 ? "1px solid #f0f0f0" : "none",
+              borderBottom: i < baseRates.length - 1 ? "1px solid #f0f0f0" : "none",
             }}
           >
             <span style={{ fontSize: 13, color: "#171717", fontWeight: 500 }}>{r.label}</span>
@@ -945,24 +991,83 @@ function StepResult({ data, setStep }) {
         ))}
       </Card>
 
-      {/* Add-on summary */}
-      {selectedAddons.length > 0 && (
-        <Card style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#a3a3a3", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 12 }}>
-            Add-ons Aktif (×{addonMult.toFixed(2)} total)
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {selectedAddons.map((id) => {
-              const a = ADDONS.find((x) => x.id === id);
-              return (
-                <div key={id} style={{ padding: "4px 10px", borderRadius: 99, background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", fontSize: 11, color: "#22c55e", fontWeight: 600 }}>
-                  {a?.label} +{(a.pct * 100).toFixed(0)}%
+      {/* Inline Add-ons */}
+      <Card style={{ marginBottom: 16 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#a3a3a3", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 14 }}>
+          Add-ons (Opsional)
+        </div>
+
+        {/* Exclusivity — radio group enforces mutual exclusivity */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#525252", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: 8 }}>Eksklusivitas</div>
+          {EXCLUSIVITY_OPTIONS.map((opt) => (
+            <label
+              key={opt.id}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: "1px solid #f5f5f5", cursor: "pointer" }}
+            >
+              <input
+                type="radio"
+                name="exclusivity"
+                value={opt.id}
+                checked={(data.exclusivity || "none") === opt.id}
+                onChange={() => setData({ ...data, exclusivity: opt.id })}
+                style={{ accentColor: "#0284c7", width: 16, height: 16, cursor: "pointer", flexShrink: 0 }}
+              />
+              <span style={{ flex: 1, fontSize: 13, color: "#171717" }}>{opt.label}</span>
+              {opt.pct > 0 && (
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#22c55e" }}>+{(opt.pct * 100).toFixed(0)}%</span>
+              )}
+            </label>
+          ))}
+        </div>
+
+        {/* Other add-ons — independent checkboxes */}
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#525252", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: 8 }}>Lainnya</div>
+          {filteredOtherAddons.map((a) => {
+            const on = selectedAddons.includes(a.id);
+            return (
+              <label
+                key={a.id}
+                style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: "1px solid #f5f5f5", cursor: "pointer" }}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => {
+                    const cur = data.addons || [];
+                    setData({ ...data, addons: on ? cur.filter((x) => x !== a.id) : [...cur, a.id] });
+                  }}
+                  style={{ accentColor: "#0284c7", width: 16, height: 16, cursor: "pointer", flexShrink: 0 }}
+                />
+                <span style={{ flex: 1, fontSize: 13, color: "#171717" }}>{a.label}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#22c55e" }}>+{(a.pct * 100).toFixed(0)}%</span>
+              </label>
+            );
+          })}
+        </div>
+
+        {/* Live total — appears only when add-ons are active */}
+        {addonMult > 1 && (
+          <div style={{ marginTop: 16, padding: "14px", borderRadius: 10, background: "rgba(125,211,252,0.07)", border: "1px solid rgba(125,211,252,0.2)" }}>
+            <div style={{ fontSize: 11, color: "#0284c7", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: 10 }}>
+              Total · ×{addonMult.toFixed(2)}
+            </div>
+            {rates.map((r, i) => (
+              <div
+                key={r.id}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < rates.length - 1 ? "1px solid rgba(125,211,252,0.12)" : "none" }}
+              >
+                <span style={{ fontSize: 13, color: "#262626" }}>{r.label}</span>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "#0284c7" }}>{fmt(r.max)}</div>
+                  <div style={{ fontSize: 10, color: "#a3a3a3" }}>min {fmt(r.min)}</div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
-        </Card>
-      )}
+        )}
+      </Card>
 
       {/* ROI Justification */}
       {topRateMax > 0 && mainViews > 0 && (
@@ -1403,7 +1508,7 @@ function StepPDF({ data, setData, setStep }) {
       </p>
 
       <button
-        onClick={() => setStep(5)}
+        onClick={() => setStep(4)}
         style={{
           width: "100%",
           padding: "12px",
@@ -1429,9 +1534,10 @@ function PrintLayout({ data }) {
   // Recalculate everything from data
   const niche = NICHES.find((n) => n.id === data.niche) || NICHES[6];
   const selectedContent = data.contentTypes || [];
-  const selectedAddons = data.addons || [];
-  const addonMult = 1 + selectedAddons.reduce((acc, id) => {
-    const a = ADDONS.find((x) => x.id === id);
+  const selectedAddons = (data.addons || []).filter((id) => OTHER_ADDONS.find((a) => a.id === id));
+  const exclusivityOpt = EXCLUSIVITY_OPTIONS.find((e) => e.id === (data.exclusivity || "none")) || EXCLUSIVITY_OPTIONS[0];
+  const addonMult = 1 + exclusivityOpt.pct + selectedAddons.reduce((acc, id) => {
+    const a = OTHER_ADDONS.find((x) => x.id === id);
     return acc + (a ? a.pct : 0);
   }, 0);
 
@@ -1548,27 +1654,24 @@ function PrintLayout({ data }) {
       </div>
 
       {/* Add-ons */}
-      {selectedAddons.length > 0 && (
+      {(exclusivityOpt.pct > 0 || selectedAddons.length > 0) && (
         <div style={{ marginBottom: 28 }}>
           <h2 style={{ fontSize: "14pt", fontWeight: 800, color: "#0a0a0a", marginBottom: 14, paddingBottom: 8, borderBottom: "1px solid #e5e5e5" }}>
             Add-ons & Syarat
           </h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {exclusivityOpt.pct > 0 && (
+              <span style={{ padding: "6px 12px", background: "#f5f5f5", border: "1px solid #e5e5e5", borderRadius: 6, fontSize: "10pt", color: "#262626", fontWeight: 600 }}>
+                {exclusivityOpt.label} (+{(exclusivityOpt.pct * 100).toFixed(0)}%)
+              </span>
+            )}
             {selectedAddons.map((id) => {
-              const a = ADDONS.find((x) => x.id === id);
-              return (
-                <span key={id} style={{
-                  padding: "6px 12px",
-                  background: "#f5f5f5",
-                  border: "1px solid #e5e5e5",
-                  borderRadius: 6,
-                  fontSize: "10pt",
-                  color: "#262626",
-                  fontWeight: 600,
-                }}>
-                  {a?.label} (+{(a.pct * 100).toFixed(0)}%)
+              const a = OTHER_ADDONS.find((x) => x.id === id);
+              return a ? (
+                <span key={id} style={{ padding: "6px 12px", background: "#f5f5f5", border: "1px solid #e5e5e5", borderRadius: 6, fontSize: "10pt", color: "#262626", fontWeight: 600 }}>
+                  {a.label} (+{(a.pct * 100).toFixed(0)}%)
                 </span>
-              );
+              ) : null;
             })}
           </div>
           <p style={{ fontSize: "9pt", color: "#737373", marginTop: 12, fontStyle: "italic" }}>
@@ -1637,6 +1740,7 @@ export default function App() {
     tkFollowers: 0, tkViews: 0, tkLikes: 0, tkComments: 0, tkShares: 0, tkFavorites: 0,
     niche: "",
     contentTypes: [],
+    exclusivity: "none",
     addons: [],
     creatorName: "",
     creatorHandle: "",
@@ -1663,8 +1767,7 @@ export default function App() {
     <StepStats data={data} setData={setData} />,
     <StepNiche data={data} setData={setData} />,
     <StepContent data={data} setData={setData} />,
-    <StepAddons data={data} setData={setData} />,
-    <StepResult data={data} setStep={setStep} />,
+    <StepResult data={data} setData={setData} setStep={setStep} />,
     <StepPDF data={data} setData={setData} setStep={setStep} />,
   ];
 
@@ -1740,7 +1843,7 @@ export default function App() {
             <button
               onClick={back}
               style={{
-                flex: step >= 5 ? "0 0 auto" : 1,
+                flex: step >= 4 ? "0 0 auto" : 1,
                 padding: "14px",
                 borderRadius: 12,
                 background: "#f5f5f5",
@@ -1755,7 +1858,7 @@ export default function App() {
               ← Kembali
             </button>
           )}
-          {step < 5 && (
+          {step < 4 && (
             <button
               onClick={next}
               disabled={!canNext()}
@@ -1775,12 +1878,12 @@ export default function App() {
                 boxShadow: canNext() ? "0 4px 12px rgba(2,132,199,0.25)" : "none",
               }}
             >
-              {step === 4 ? "Lihat Rate Card →" : "Lanjut →"}
+              {step === 3 ? "Lihat Rate Card →" : "Lanjut →"}
             </button>
           )}
-          {step >= 5 && (
+          {step >= 4 && (
             <button
-              onClick={() => { setStep(0); setData({ platform: "", igFollowers: 0, igViews: 0, igLikes: 0, igComments: 0, igShares: 0, igSaves: 0, tkFollowers: 0, tkViews: 0, tkLikes: 0, tkComments: 0, tkShares: 0, tkFavorites: 0, niche: "", contentTypes: [], addons: [], creatorName: "", creatorHandle: "", creatorEmail: "" }); }}
+              onClick={() => { setStep(0); setData({ platform: "", igFollowers: 0, igViews: 0, igLikes: 0, igComments: 0, igShares: 0, igSaves: 0, tkFollowers: 0, tkViews: 0, tkLikes: 0, tkComments: 0, tkShares: 0, tkFavorites: 0, niche: "", contentTypes: [], exclusivity: "none", addons: [], creatorName: "", creatorHandle: "", creatorEmail: "" }); }}
               style={{
                 flex: 1,
                 padding: "14px",
